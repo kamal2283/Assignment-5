@@ -1,0 +1,195 @@
+// SOCIAL MEDIA PLATFORM DATABASE
+
+use SocialMediaDB
+
+
+// COLLECTIONS 
+
+// USERS
+db.Users.insertMany([
+  { name: "Pooja", city: "Pune" },
+  { name: "Riya", city: "Mumbai" },
+  { name: "Amit", city: "Gujarat" }
+])
+
+// FOLLOWERS
+db.Followers.insertMany([
+  { user: "Pooja", follower: "Kamal" },
+  { user: "Pooja", follower: "Trushil" },
+  { user: "Riya", follower: "Naitik" }
+])
+
+// POSTS (Nested Likes & Comments)
+db.Posts.insertMany([
+{
+  user: "Kamal",
+  content: "Hello MongoDB",
+  likes: ["Trushil","Naitik"],
+  comments: [
+    { user: "Riya", text: "Nice post!" }
+  ],
+  date: new Date()
+},
+{
+  user: "Kamal",
+  content: "Good morning",
+  likes: ["Naitik"],
+  comments: [],
+  date: new Date()
+}
+])
+
+// COMMENTS 
+db.Comments.insertMany([
+  { postUser:"Kamal", commentUser:"Trushil", text:"Nice post!" }
+])
+
+// LIKES 
+db.Likes.insertMany([
+  { postUser:"Kamal", likedBy:"Trushil" }
+])
+
+
+// Users with MOST followers
+db.Followers.aggregate([
+  { $group:{ _id:"$user", totalFollowers:{ $sum:1 }}},
+  { $sort:{ totalFollowers:-1 }}
+])
+
+
+// Posts with highest likes/comments
+db.Posts.aggregate([
+{
+  $project:{
+    content:1,
+    likesCount:{ $size:"$likes" },
+    commentsCount:{ $size:"$comments" }
+  }
+},
+{ $sort:{ likesCount:-1 }}
+])
+
+
+// Aggregate user activity over time
+db.Posts.aggregate([
+{
+  $group:{
+    _id:{ month:{ $month:"$date" }},
+    totalPosts:{ $sum:1 }
+  }
+}
+])
+
+
+// 4. Nested documents already shown in Posts collection
+db.Posts.find().pretty()
+
+
+// ONLINE STORE / E-COMMERCE DATABASE
+
+use OnlineStoreDB
+
+
+// COLLECTIONS 
+
+// PRODUCTS
+db.Products.insertMany([
+  { name:"Phone", category:"Electronics", price:20000 },
+  { name:"Tablet", category:"Electronics", price:30000 },
+  { name:"Shoes", category:"Fashion", price:3000 }
+])
+
+// CUSTOMERS
+db.Customers.insertMany([
+  { name:"Kamal" },
+  { name:"Madhu" }
+])
+
+// ORDERS (Embedded order items)
+db.Orders.insertMany([
+{
+  customer:"Kamal",
+  items:[
+    { product:"Phone", qty:2 },
+    { product:"Shoes", qty:1 }
+  ],
+  total:43000,
+  date:new Date()
+},
+{
+  customer:"Madhu",
+  items:[
+    { product:"Tablet", qty:1 }
+  ],
+  total:30000,
+  date:new Date()
+}
+])
+
+// REVIEWS
+db.Reviews.insertMany([
+  { product:"Phone", rating:5, review:"Very good" },
+  { product:"Tablet", rating:4, review:"Nice Tablet" }
+])
+
+// CART
+db.Cart.insertOne({
+  customer:"Kamal",
+  items:[
+    { product:"Shoes", qty:1 }
+  ]
+})
+
+
+// TOP-SELLING PRODUCTS PER CATEGORY
+db.Orders.aggregate([
+  { $unwind:"$items" },
+  {
+    $lookup:{
+      from:"Products",
+      localField:"items.product",
+      foreignField:"name",
+      as:"productInfo"
+    }
+  },
+  { $unwind:"$productInfo" },
+  {
+    $group:{
+      _id:{
+        category:"$productInfo.category",
+        product:"$items.product"
+      },
+      totalSold:{ $sum:"$items.qty" }
+    }
+  },
+  { $sort:{ totalSold:-1 }}
+])
+
+
+// TRACK CUSTOMER PURCHASE PATTERNS
+db.Orders.aggregate([
+{
+  $group:{
+    _id:"$customer",
+    totalOrders:{ $sum:1 },
+    totalSpent:{ $sum:"$total" }
+  }
+}
+])
+
+
+// AGGREGATE REVENUE MONTHLY & YEARLY
+db.Orders.aggregate([
+{
+  $group:{
+    _id:{
+      year:{ $year:"$date" },
+      month:{ $month:"$date" }
+    },
+    revenue:{ $sum:"$total" }
+  }
+}
+])
+
+// Embedded documents already shown in Orders (items array)
+db.Orders.find().pretty()
